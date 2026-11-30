@@ -140,11 +140,15 @@ An invalid value stops yama with an error that names the variable.
 
 - `chat`: provider, model, retry policy. `providers`: base URL, key env var, headers, capability flags.
 - `agent`: the system prompt, `maxRounds`, and `mcpServers`: which servers' tools the orchestrator gets (the
-  rest are for workers only). Substituted in the prompt: `{{MOUNT}}`/`{{SANDBOX_DIR}}` (the workspace) and
-  `{{SESSION_MOUNT}}`/`{{SESSION_DIR}}` (this run's session folder).
-- The agent can write to exactly two directories: the **workspace** (`sandbox.dir` or `--sandbox`; default: the
-  directory yama runs in) and the **session folder**. Both are injected into the files MCP server as
-  `FS_ROOTS`, and `wget` gets the same list, so they can never disagree. Each is addressed by its folder name.
+  rest are for workers only). Substituted in the prompt: `{{MOUNT}}`/`{{SANDBOX_DIR}}` (the workspace),
+  `{{SESSION_MOUNT}}`/`{{SESSION_DIR}}` (this run's session folder) and `{{SKILLS_MOUNT}}`/`{{SKILLS_DIR}}`
+  (the user skills folder).
+- The agent can write to exactly three directories: the **workspace** (`sandbox.dir` or `--sandbox`; default: the
+  directory yama runs in), the **session folder** and the **user skills folder** (`<config-dir>/skills`, so a
+  skill the agent writes, e.g. with `skill-creator`, is loaded on the next start in every workspace). All three
+  are injected into the files MCP server as `FS_ROOTS`, and `wget` gets the same list, so they can never
+  disagree. Each is addressed by its folder name. yama appends a `USER SKILLS` note about the skills mount to
+  the system prompt itself, so a config written before this mount existed still gets it.
 - `mcpServers`: no `type` = a local process over stdio; `"type": "http"` = a remote streamable-HTTP server.
   A local server runs as one long-lived process; if it dies it is respawned automatically (exponential
   backoff, gives up after 5 quick crashes in a row). A call in flight at the crash fails fast and is not retried.

@@ -34,11 +34,11 @@ Don't write anything until you can say in one sentence what the skill does and w
 - `name`: lowercase `a-z`, `0-9` and single hyphens, at most 64 characters, and **the same as the folder name**.
   Prefer a verb or a domain: `release-notes`, `csv-cleanup`, `pdf-forms`.
 - Where it goes (yama discovers skills only at startup, so the user must restart yama to pick a new one up):
-  - project skill: `.yama/skills/<name>/SKILL.md` under the workspace mount (the directory yama runs in) - you can
-    write it there yourself with `fs_write`.
-    It loads only when the config has `"skills": { "trustProject": true }`.
-  - user skill: `~/.yama/skills/<name>/` (or `<config-dir>/skills/<name>/`) - outside your mounts. Write it in the
-    workspace and tell the user to move it there.
+  - **user skill (the default)**: `<name>/SKILL.md` in the user skills mount (see USER SKILLS in your instructions;
+    usually `skills/`, host directory `~/.yama/skills`). Write it there with `fs_write`. It is available in every
+    workspace.
+  - project skill, only when the user asks for one tied to this project: `.yama/skills/<name>/SKILL.md` under the
+    workspace mount. It loads only when the config has `"skills": { "trustProject": true }`.
 - If a skill with that name already exists, a project skill shadows a user one and a user skill shadows a built-in
   one. Say so when the user picks a taken name.
 
