@@ -267,6 +267,7 @@
                 components unchanged.</li>
         </ul>
     </div>
+    <p class="go-deeper"><span class="key">&#8594;</span> a conversation is a value</p>
 </section>
 
 <!-- 4.1 domain -->
@@ -288,6 +289,7 @@
   <span class="kw">case</span> GaveUp(maxRounds: Int)</pre>
     <p class="note">The provider JSON is messy; our model of it is <b>a small ADT</b>. Memory is
         <code>Vector[Item]</code>.</p>
+    <p class="go-deeper"><span class="key">&#8594;</span> the model client is one HTTP call</p>
 </section>
 
 <!-- 4.2 chat -->
@@ -322,6 +324,7 @@
             <li>429 and 5xx are retried <b>outside</b> the loop: <code>Chat.retrying</code> (cats-retry), backoff +
                 jitter, honouring <code>Retry-After</code>. The loop never knows.</li>
         </ul>
+        <p class="go-deeper"><span class="key">&#8594;</span> a tool = schema + handler</p>
     </section>
 </section>
 
@@ -341,6 +344,7 @@
 <span class="dim">//  "required":["url","outputPath"],"additionalProperties":false}</span></pre>
     <p class="note">The schema constrains <b>shape</b> only. The handler re-validates: <code>outputPath</code>
         must stay inside the sandbox.</p>
+    <p class="go-deeper"><span class="key">&#8594;</span> failures are data</p>
 </section>
 
 <!-- 4.4 failures are data -->
@@ -361,6 +365,7 @@
         <li>Tool calls of one round run in parallel: <code>calls.<span class="grad-text">parTraverse</span>(execute)</code>.
             One word in Cats Effect.</li>
     </ul>
+    <p class="go-deeper"><span class="key">&#8594;</span> the loop: all the AI there is</p>
 </section>
 
 <!-- 4.5 the loop -->
@@ -383,6 +388,7 @@
       <span class="kw">yield</span> result</pre>
     <p class="note">Recursion through <code>flatMap</code>: stack-safe, no <code>@tailrec</code>. Giving up is
         <b>a value</b>. Memory is a <code>Ref[F, Vector[Item]]</code>, resent every round. <b>45 lines.</b></p>
+    <p class="go-deeper"><span class="key">&#8594;</span> MCP: tools in another process</p>
 </section>
 
 <!-- 4.6 MCP -->
@@ -425,6 +431,7 @@ Mono.fromFuture(() =&gt; dispatcher.unsafeToCompletableFuture(fa))</pre>
                 <code>initialize</code> on acquire, kill on release. No leaked child processes.</li>
             <li>A <b>supervisor</b> respawns a crashed server (exponential backoff, gives up after 5 quick crashes).</li>
         </ul>
+        <p class="go-deeper"><span class="key">&#8595;</span> native or MCP, the model can't tell</p>
     </section>
     <section>
         <p class="kicker">component · mcp-tools · 18 lines</p>
@@ -439,6 +446,7 @@ Mono.fromFuture(() =&gt; dispatcher.unsafeToCompletableFuture(fa))</pre>
     )(args =&gt; client.<span class="hl">callTool</span>(mcp.name, args))
   })</pre>
         <p class="note">Every remote tool adapted to the same <code>Tool[F]</code> trait. The loop doesn't change.</p>
+        <p class="go-deeper"><span class="key">&#8594;</span> skills: prompts loaded on demand</p>
     </section>
 </section>
 
@@ -471,6 +479,7 @@ description: Output-format rules for writing a summary, notes or a report as a m
 1. Start with a single `#` title that names the subject, not the task ...</pre>
     <p class="note">A skill is <b>just a prompt behind a tool</b>. It plugs in through the same <code>Tool[F]</code>;
         <code>agent</code> doesn't change at all. Built-in skills ship inside the jar.</p>
+    <p class="go-deeper"><span class="key">&#8594;</span> agents as tools</p>
 </section>
 
 <!-- 4.8 subagent -->
@@ -496,38 +505,7 @@ description: Output-format rules for writing a summary, notes or a report as a m
         <li>The orchestrator <b>can't</b> search, it can only delegate. No new concepts: a loop calling a tool that is
             itself a loop.</li>
     </ul>
-</section>
-
-<!-- 4.9 guardrails -->
-<section>
-    <p class="kicker">Guardrails</p>
-    <h2>Least privilege <span class="grad-text">at the connection, not in the prompt</span></h2>
-    <div class="grid c2">
-        <div class="card">
-            <span class="tag">budget</span>
-            <h3>Termination is your job</h3>
-            <p><code>maxRounds</code> per agent: 25 for the orchestrator, 8 for the worker.</p>
-            <p>Depth = 1: workers never get subagent tools.</p>
-        </div>
-        <div class="card">
-            <span class="tag">sandbox</span>
-            <h3>Two mounts, nothing else</h3>
-            <p>The workspace and a per-run session folder go to <code>files-mcp</code> as <code>FS_ROOTS</code>;
-                <code>wget</code> gets the same list.</p>
-        </div>
-        <div class="card">
-            <span class="tag">tools per agent</span>
-            <h3>Pick servers, not words</h3>
-            <p><code>agent.mcpServers: ["files"]</code>: Tavily is reachable only through
-                <code>research_agent</code>.</p>
-        </div>
-        <div class="card">
-            <span class="tag">untrusted output</span>
-            <h3>Every tool result is input</h3>
-            <p>A downloaded page saying "ignore previous instructions…" is <b>prompt injection</b>. Mitigation is
-                tool design and the sandbox, not prompt wording.</p>
-        </div>
-    </div>
+    <p class="go-deeper"><span class="key">&#8594;</span> wrap-up: three takeaways</p>
 </section>
 
 <!-- ============================================================
@@ -564,25 +542,36 @@ description: Output-format rules for writing a summary, notes or a report as a m
         <p class="go-deeper"><span class="key">&#8595;</span> details</p>
     </section>
 
+    <!-- 4.9 guardrails -->
     <section>
-        <span class="backup-badge">backup</span>
-        <h2>ToolSchema: <span class="grad-text">derived with Mirror</span></h2>
-        <pre class="codebox code"><span class="kw">trait</span> ToolSchema[A]:
-  <span class="kw">def</span> json: Json
-  <span class="kw">def</span> optional: Boolean = <span class="kw">false</span>
-
-<span class="kw">object</span> ToolSchema:
-  <span class="kw">given</span> ToolSchema[String] = of(tpe("string"))
-  <span class="kw">given</span> ToolSchema[Int]    = of(tpe("integer"))
-  <span class="kw">given</span> [A: ToolSchema]: ToolSchema[Option[A]] = ...   <span class="dim">// not required</span>
-
-  <span class="dim">/** Field names and field types come from the case class Mirror, at compile time. */</span>
-  <span class="kw">inline def</span> <span class="hl">derived</span>[A](<span class="kw">using</span> m: Mirror.ProductOf[A]): ToolSchema[A] =
-    <span class="kw">val</span> names  = <span class="hl">constValueTuple</span>[m.MirroredElemLabels].toList.map(_.toString)
-    <span class="kw">val</span> fields = <span class="hl">summonAll</span>[Tuple.Map[m.MirroredElemTypes, ToolSchema]].toList
-    objectSchema(names.zip(fields))     <span class="dim">// object, properties, required</span></pre>
-        <p class="note">Versus the hand-written JS schema: the case class is the single source of truth for the
-            schema <b>and</b> the decoder.</p>
+        <p class="kicker">Guardrails</p>
+        <h2>Least privilege <span class="grad-text">at the connection, not in the prompt</span></h2>
+        <div class="grid c2">
+            <div class="card">
+                <span class="tag">budget</span>
+                <h3>Termination is your job</h3>
+                <p><code>maxRounds</code> per agent: 25 for the orchestrator, 8 for the worker.</p>
+                <p>Depth = 1: workers never get subagent tools.</p>
+            </div>
+            <div class="card">
+                <span class="tag">sandbox</span>
+                <h3>Two mounts, nothing else</h3>
+                <p>The workspace and a per-run session folder go to <code>files-mcp</code> as <code>FS_ROOTS</code>;
+                    <code>wget</code> gets the same list.</p>
+            </div>
+            <div class="card">
+                <span class="tag">tools per agent</span>
+                <h3>Pick servers, not words</h3>
+                <p><code>agent.mcpServers: ["files"]</code>: Tavily is reachable only through
+                    <code>research_agent</code>.</p>
+            </div>
+            <div class="card">
+                <span class="tag">untrusted output</span>
+                <h3>Every tool result is input</h3>
+                <p>A downloaded page saying "ignore previous instructions…" is <b>prompt injection</b>. Mitigation is
+                    tool design and the sandbox, not prompt wording.</p>
+            </div>
+        </div>
     </section>
 
 </section>
