@@ -68,7 +68,7 @@ The model cannot tell these apart: they all implement the same `Tool[F]` trait (
 
 | tool                                            | kind                                | what it does                                                      |
 |-------------------------------------------------|-------------------------------------|-------------------------------------------------------------------|
-| `wget`                                          | native (in-process)                 | downloads a URL into the workspace or session folder              |
+| `wget`                                          | native (in-process)                 | downloads a URL into the workspace, session or user skills folder |
 | `fs_read`, `fs_search`, `fs_write`, `fs_manage` | MCP, local (`mcp/files-mcp`, stdio) | sandboxed file access                                             |
 | `activate_skill`, `read_skill_resource`         | skills                              | load a skill's instructions / files on demand                     |
 | `research_agent`                                | subagent                            | a whole agent behind a tool: web research via Tavily (remote MCP) |

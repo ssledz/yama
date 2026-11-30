@@ -135,7 +135,7 @@
             <div class="card">
                 <span class="tag">native tool</span>
                 <h3><code>wget</code></h3>
-                <p>Downloads any URL into the workspace or session folder, with a sandbox check. Its JSON Schema is
+                <p>Downloads any URL into the workspace, the session folder or the user skills folder, with a sandbox check. Its JSON Schema is
                     derived from a case class at compile time: <code>derives ToolSchema</code>.</p>
             </div>
             <div class="card">
@@ -143,7 +143,8 @@
                 <h3>Sandboxed files server</h3>
                 <p><code>fs_read</code>, <code>fs_search</code>, <code>fs_write</code>, <code>fs_manage</code> from
                     <a href="https://www.npmjs.com/package/@ssledz/files-mcp"><code>@ssledz/files-mcp</code></a>,
-                    spawned over stdio with the fs2 process API.</p>
+                    spawned over stdio with the fs2 process API. Its roots are the same three mounts as
+                    <code>wget</code>'s: the workspace, the session folder and <code>~/.yama/skills</code>.</p>
             </div>
             <div class="card">
                 <span class="tag">remote MCP</span>
@@ -244,7 +245,7 @@ chmod +x yama
             <li>
                 <h3>Run it in the directory it should work in</h3>
                 <p>The directory you start yama in is its <b>workspace</b>: the only place (besides its session
-                    folder) it may write to.</p>
+                    folder and <code>~/.yama/skills</code>) it may write to.</p>
                 <div class="code"><pre>mkdir demo &amp;&amp; cd demo
 ../yama
 
@@ -284,7 +285,7 @@ sbt yama-cli/assembly                     <span class="dim"># → projects/yama-
                 </table></div>
                 <div class="code"><pre>~/.yama/
 ├── <b>config.json</b>        <span class="dim">read when --config is not given</span>
-├── skills/            <span class="dim">your user-level skills</span>
+├── skills/            <span class="dim">your user-level skills (the agent can write here)</span>
 ├── logs/
 │   ├── yama.log       <span class="dim">the live log</span>
 │   └── yama.1.log …   <span class="dim">rolled by size</span>
@@ -314,7 +315,7 @@ sbt yama-cli/assembly                     <span class="dim"># → projects/yama-
             <tr><th>key</th><th>what it controls</th></tr>
             <tr><td><code>chat</code></td><td>the selected <code>provider</code> and <code>model</code>, and the <code>retry</code> policy (<code>maxAttempts</code>, <code>baseDelayMs</code>, <code>maxDelayMs</code>)</td></tr>
             <tr><td><code>providers</code></td><td>one profile per provider: <code>baseUrl</code>, <code>apiKeyEnv</code> (the <i>name</i> of the env var holding the key), extra <code>headers</code>, capability flags such as <code>strictTools</code></td></tr>
-            <tr><td><code>agent</code></td><td>the system prompt (<code>instructions</code>), <code>maxRounds</code>, and <code>mcpServers</code>: which servers' tools the orchestrator gets. Placeholders <code>{{MOUNT}}</code>, <code>{{SANDBOX_DIR}}</code>, <code>{{SESSION_MOUNT}}</code>, <code>{{SESSION_DIR}}</code> are substituted</td></tr>
+            <tr><td><code>agent</code></td><td>the system prompt (<code>instructions</code>), <code>maxRounds</code>, and <code>mcpServers</code>: which servers' tools the orchestrator gets. Placeholders <code>{{MOUNT}}</code>, <code>{{SANDBOX_DIR}}</code>, <code>{{SESSION_MOUNT}}</code>, <code>{{SESSION_DIR}}</code>, <code>{{SKILLS_MOUNT}}</code>, <code>{{SKILLS_DIR}}</code> are substituted</td></tr>
             <tr><td><code>sandbox</code></td><td><code>dir</code>: the workspace, if not the directory yama runs in</td></tr>
             <tr><td><code>mcpServers</code></td><td>no <code>type</code>: a local process over stdio (<code>command</code>, <code>args</code>, <code>cwd</code>, <code>env</code>). <code>"type": "http"</code>: a remote server (<code>url</code>, <code>headers</code>, <code>apiKeyEnv</code> sent as <code>Authorization: Bearer</code>; skipped when the key is unset)</td></tr>
             <tr><td><code>skills</code></td><td>extra skill <code>paths</code> and <code>trustProject</code> (load skills from the project's <code>.yama/skills</code> and <code>.agents/skills</code>)</td></tr>
@@ -356,7 +357,8 @@ YAMA_PROVIDER=ollama YAMA_MODEL=qwen3 ./yama</pre></div>
             <div class="card">
                 <span class="tag">add a skill</span>
                 <p>Drop a folder with a <code>SKILL.md</code> into <code>~/.yama/skills/</code> (or the project's
-                    <code>.yama/skills/</code>). It shows up in <code>/skills</code> on the next start.</p>
+                    <code>.yama/skills/</code>), or ask yama to write one: the built-in <code>skill-creator</code> skill
+                    saves it to <code>~/.yama/skills/</code>. It shows up in <code>/skills</code> on the next start.</p>
                 <div class="code"><pre>~/.yama/skills/commit-message/SKILL.md
 ---
 name: commit-message
