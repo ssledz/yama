@@ -114,10 +114,10 @@ class SkillsSpec extends CatsEffectSuite:
     }
   }
 
-  test("the bundled markdown-summary skill is valid") {
+  test("the bundled skills are valid") {
     val root = Path.of(sys.props("yama.root")).resolve("skills")
     Skills.discover[IO](List(Skills.Root(root, Scope.Project))).map { skills =>
-      assertEquals(skills.catalog.map(_.name), List("markdown-summary"))
+      assertEquals(skills.catalog.map(_.name).sorted, List("markdown-summary", "skill-creator"))
       assertEquals(skills.diagnostics, Nil)
     }
   }
@@ -131,7 +131,7 @@ class SkillsSpec extends CatsEffectSuite:
       body     <- alone.activate("markdown-summary")
     yield
       assert(builtin.isDefined, "yama-skills/ is on the classpath")
-      assertEquals(alone.catalog.map(s => s.name -> s.scope), List("markdown-summary" -> Scope.Builtin))
+      assertEquals(alone.catalog.map(s => s.name -> s.scope).sortBy(_._1), List("markdown-summary" -> Scope.Builtin, "skill-creator" -> Scope.Builtin))
       assert(body.exists(_.contains("built into yama")), body)
       assertEquals(shadowed.catalog.find(_.name == "markdown-summary").map(_.scope), Some(Scope.User))
     )
