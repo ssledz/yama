@@ -173,7 +173,8 @@
             <div class="card">
                 <span class="tag">guardrails</span>
                 <h3>Least privilege by construction</h3>
-                <p>The agent writes to exactly two mounts: the workspace and a per-run session folder. Tools are
+                <p>The agent writes to exactly three mounts: the workspace, a per-run session folder and
+                    the user skills folder. Tools are
                     chosen per agent. Round budgets everywhere, and subagent depth is 1.</p>
             </div>
             <div class="card">
@@ -284,6 +285,9 @@ sbt yama-cli/assembly                     <span class="dim"># → projects/yama-
                 <div class="code"><pre>~/.yama/
 ├── <b>config.json</b>        <span class="dim">read when --config is not given</span>
 ├── skills/            <span class="dim">your user-level skills</span>
+├── logs/
+│   ├── yama.log       <span class="dim">the live log</span>
+│   └── yama.1.log …   <span class="dim">rolled by size</span>
 └── sessions/
     └── -Users-me-demo/  <span class="dim">one folder per workspace</span>
         └── 20261124-093015-3fa9c2/  <span class="dim">one per run</span></pre></div>
@@ -388,6 +392,8 @@ description: How to write a commit message. Use when ...
                     <tr><td><code>TAVILY_API_KEY</code></td><td>web search for <code>research_agent</code>; without it the worker is disabled</td></tr>
                     <tr><td><code>YAMA_PROVIDER</code>, <code>YAMA_MODEL</code></td><td>override <code>chat.provider</code> / <code>chat.model</code></td></tr>
                     <tr><td><code>YAMA_CONFIG_DIR</code></td><td>yama's home instead of <code>~/.yama</code></td></tr>
+                    <tr><td><code>YAMA_LOG_MAX_SIZE</code></td><td>roll <code>logs/yama.log</code> past this size (default <code>50MB</code>; also <code>KB</code>, <code>GB</code>, bytes)</td></tr>
+                    <tr><td><code>YAMA_LOG_MAX_FILES</code></td><td>log files kept, the live one included (default <code>5</code>, 2–21)</td></tr>
                 </table></div>
             </div>
         </div>

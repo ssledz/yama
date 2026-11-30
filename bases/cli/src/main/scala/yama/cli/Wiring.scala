@@ -38,19 +38,23 @@ object Wiring:
   private def app[F[_]: Async: Parallel: Console: Logger: LoggerFactory: Processes: Files: Network](args: CliArgs): Resource[F, (Repl[F], String)] =
     for
       where   <- Resource.eval(Locations.load[F](args.configDir, args.config))
+      logs    <- Resource.eval(Async[F].fromEither(LogFile.settings(sys.env).leftMap(IllegalArgumentException(_))))
+      // acquired first, released last: everything yama logs, the final stats included, reaches the file
+      logFile <- LogFile.install[F](where.logsDir, logs)
       config  <- Resource.eval(loadConfig(where, args.overrides))
       secrets <- Resource.eval(Secrets.load[F](config))
       project  = Paths.get("").toAbsolutePath
       home     = Paths.get(sys.props("user.home"))
       // relative paths inside config.json (MCP cwd, skills.paths) are relative to the file, so ~/.yama works from anywhere
       base     = where.configFile.getParent
-      // two writable roots: the workspace (default: where yama runs) and this run's own session folder. The session
-      // folder is not created here: fs_write, fs_manage and wget create it on the first write, so a run that writes
-      // nothing leaves no trace in ~/.yama/sessions.
+      // three writable roots: the workspace (default: where yama runs), this run's own session folder and the
+      // user-level skills folder (so a skill written by the agent is found on the next start, from any directory).
+      // The session folder is not created here: fs_write, fs_manage and wget create it on the first write, so a run
+      // that writes nothing leaves no trace in ~/.yama/sessions.
       sandbox  = project.resolve(config.sandbox.dir.getOrElse(".")).normalize
       session <- Resource.eval(newSessionId[F].map(where.sessionDir(project, _)))
-      _       <- Resource.eval(Files[F].createDirectories(fs2.io.file.Path.fromNioPath(sandbox)))
-      mounts   = Mounts(sandbox, session)
+      _       <- Resource.eval(List(sandbox, where.skillsDir).traverse_(d => Files[F].createDirectories(fs2.io.file.Path.fromNioPath(d))))
+      mounts   = Mounts(sandbox, session, where.skillsDir)
       given Random[F] <- Resource.eval(Random.scalaUtilRandom[F])
       client  <- EmberClientBuilder.default[F].withTimeout(5.minutes).withIdleConnectionTime(10.minutes).build
       stats   <- Resource.eval(Stats.make[F])
@@ -79,18 +83,27 @@ object Wiring:
       }
       visible  = config.agent.mcpServers.fold(mcp)(names => mcp.filter((server, _) => names.contains(server)))
       tools    = ToolBox[F](wget :: visible.flatMap(_._2) ++ skills.tools ++ workers)
-      prompt   = instructions(config.agent.instructions, mounts) + Option(skills.catalogPrompt).filter(_.nonEmpty).fold("")("\n\n" + _)
+      prompt   = List(instructions(config.agent.instructions, mounts), skills.catalogPrompt, skillsMount(mounts)).filter(_.nonEmpty).mkString("\n\n")
       agent   <- Resource.eval(Agent.make[F](Agent.Settings("yama", prompt, config.agent.maxRounds), chat, tools, log, stats))
       _       <- Resource.onFinalize(stats.get.flatMap(s => log.info(Stats.render(s))))
     yield (
       Repl[F](agent, tools.tools, prompt, skills, stats),
-      banner(config, where, mounts, skills.catalog.map(_.name), specs.map(_.name))
+      banner(config, where, mounts, logFile, skills.catalog.map(_.name), specs.map(_.name))
     )
 
-  /** The workspace and the session folder, with the names the model addresses them by (same rule in wget and files-mcp). */
-  private final case class Mounts(workspace: Path, session: Path):
-    def roots: List[Path]                    = List(workspace, session)
-    val List(workspaceName, sessionName) = Wget.mountNames(roots): @unchecked
+  /** The writable roots, with the names the model addresses them by (same rule in wget and files-mcp). The workspace
+    * comes first: a wget path without a mount prefix lands there.
+    */
+  private final case class Mounts(workspace: Path, session: Path, skills: Path):
+    def roots: List[Path]                                = List(workspace, session, skills)
+    val List(workspaceName, sessionName, skillsName) = Wget.mountNames(roots): @unchecked
+
+  /** Added by yama itself, not by config.json, so a config written before the skills mount existed still gets it. */
+  private def skillsMount(mounts: Mounts): String =
+    s"""USER SKILLS
+      |- `${mounts.skillsName}/` is yama's user-level skills folder (host directory `${mounts.skills}`), one folder per skill
+      |  with a `SKILL.md`. Create new skills there, e.g. `${mounts.skillsName}/<name>/SKILL.md`: they are loaded on the next
+      |  start of yama, in every workspace. Only write there when the user asks for a skill.""".stripMargin
 
   /** First run at the default location: the bundled defaults are written there. An explicit `--config` that does
     * not exist is an error with a hint, not just ciris' "file not found".
@@ -158,15 +171,19 @@ object Wiring:
       else Async[F].raiseError(IllegalArgumentException(s"subagent '$name' references unknown tools: ${unknown.mkString(", ")}"))
     }
 
-  /** `{{MOUNT}}`/`{{SANDBOX_DIR}}`: the workspace; `{{SESSION_MOUNT}}`/`{{SESSION_DIR}}`: this run's session folder. */
+  /** `{{MOUNT}}`/`{{SANDBOX_DIR}}`: the workspace; `{{SESSION_MOUNT}}`/`{{SESSION_DIR}}`: this run's session folder;
+    * `{{SKILLS_MOUNT}}`/`{{SKILLS_DIR}}`: the user-level skills folder.
+    */
   private def instructions(template: String, mounts: Mounts): String =
     template
       .replace("{{MOUNT}}", mounts.workspaceName)
       .replace("{{SANDBOX_DIR}}", mounts.workspace.toString)
       .replace("{{SESSION_MOUNT}}", mounts.sessionName)
       .replace("{{SESSION_DIR}}", mounts.session.toString)
+      .replace("{{SKILLS_MOUNT}}", mounts.skillsName)
+      .replace("{{SKILLS_DIR}}", mounts.skills.toString)
 
-  private def banner(config: Config, where: Locations, mounts: Mounts, skills: List[String], agents: List[String]): String =
+  private def banner(config: Config, where: Locations, mounts: Mounts, logFile: Option[Path], skills: List[String], agents: List[String]): String =
     val lines = List(
       s"yama ${Version.current}: Yet Another Micro Agent",
       s"config:   ${where.configFile}",
@@ -174,6 +191,8 @@ object Wiring:
       s"model:    ${config.chat.model}",
       s"sandbox:  ${mounts.workspace}",
       s"session:  ${mounts.session}",
+      s"skilldir: ${mounts.skills}",
+      s"log:      ${logFile.fold("console only")(_.toString)}",
       s"skills:   ${if skills.isEmpty then "none" else skills.mkString(", ")}",
       s"agents:   ${if agents.isEmpty then "none" else agents.mkString(", ")}"
     )
