@@ -8,6 +8,7 @@ import java.nio.file.{Path, Paths}
   * {{{
   *   <configDir>/config.json                          unless --config points elsewhere
   *   <configDir>/skills/                              user-level skills
+  *   <configDir>/logs/yama.log                        the log file, rolled by size (yama.1.log, yama.2.log, ...)
   *   <configDir>/sessions/<encoded cwd>/<session id>/ per-run scratch space the agent may write to
   * }}}
   */
@@ -17,6 +18,7 @@ import java.nio.file.{Path, Paths}
 final case class Locations(configDir: Path, configFile: Path, bootstrap: Boolean = false):
   def skillsDir: Path   = configDir.resolve("skills")
   def sessionsDir: Path = configDir.resolve("sessions")
+  def logsDir: Path     = configDir.resolve("logs")
 
   /** `~/.yama/sessions/-Users-me-git-yama/<id>`: one folder per working directory, one per run below it. */
   def sessionDir(workspace: Path, sessionId: String): Path =

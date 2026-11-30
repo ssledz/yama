@@ -38,6 +38,9 @@ object Wiring:
   private def app[F[_]: Async: Parallel: Console: Logger: LoggerFactory: Processes: Files: Network](args: CliArgs): Resource[F, (Repl[F], String)] =
     for
       where   <- Resource.eval(Locations.load[F](args.configDir, args.config))
+      logs    <- Resource.eval(Async[F].fromEither(LogFile.settings(sys.env).leftMap(IllegalArgumentException(_))))
+      // acquired first, released last: everything yama logs, the final stats included, reaches the file
+      logFile <- LogFile.install[F](where.logsDir, logs)
       config  <- Resource.eval(loadConfig(where, args.overrides))
       secrets <- Resource.eval(Secrets.load[F](config))
       project  = Paths.get("").toAbsolutePath
@@ -84,7 +87,7 @@ object Wiring:
       _       <- Resource.onFinalize(stats.get.flatMap(s => log.info(Stats.render(s))))
     yield (
       Repl[F](agent, tools.tools, prompt, skills, stats),
-      banner(config, where, mounts, skills.catalog.map(_.name), specs.map(_.name))
+      banner(config, where, mounts, logFile, skills.catalog.map(_.name), specs.map(_.name))
     )
 
   /** The workspace and the session folder, with the names the model addresses them by (same rule in wget and files-mcp). */
@@ -166,7 +169,7 @@ object Wiring:
       .replace("{{SESSION_MOUNT}}", mounts.sessionName)
       .replace("{{SESSION_DIR}}", mounts.session.toString)
 
-  private def banner(config: Config, where: Locations, mounts: Mounts, skills: List[String], agents: List[String]): String =
+  private def banner(config: Config, where: Locations, mounts: Mounts, logFile: Option[Path], skills: List[String], agents: List[String]): String =
     val lines = List(
       s"yama ${Version.current}: Yet Another Micro Agent",
       s"config:   ${where.configFile}",
@@ -174,6 +177,7 @@ object Wiring:
       s"model:    ${config.chat.model}",
       s"sandbox:  ${mounts.workspace}",
       s"session:  ${mounts.session}",
+      s"log:      ${logFile.fold("console only")(_.toString)}",
       s"skills:   ${if skills.isEmpty then "none" else skills.mkString(", ")}",
       s"agents:   ${if agents.isEmpty then "none" else agents.mkString(", ")}"
     )
