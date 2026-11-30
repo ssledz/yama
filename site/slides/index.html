@@ -90,6 +90,7 @@
 <b>◆ round 4/25</b>  <b>ANSWER</b> Saved a short summary to demo/aos.md</pre>
         <p class="note">No network at all? <b>--provider ollama</b> runs the same agent against a local model,
             and there is a recording.</p>
+        <p class="go-deeper"><span class="key">&#8594;</span> an LLM is data + a driver</p>
     </section>
 </section>
 
@@ -245,16 +246,20 @@
     <p class="kicker">workspace · Polylith on sbt</p>
     <h2>An agent is a few <span class="grad-text">small, swappable bricks</span></h2>
     <div class="split">
-        <pre class="codebox code">yama/
+        <pre class="codebox code small" style="line-height:1.35">yama/
 ├── <span class="hl">components/</span>           <span class="dim">12 bricks</span>
 │   ├── conversation      <span class="dim">enum Item</span>
 │   ├── chat              <span class="dim">Chat[F]: the only LLM API</span>
 │   ├── chat-openai-compat
-│   ├── tool · wget
-│   ├── mcp-client · mcp-tools
-│   ├── skills · subagent
+│   ├── tool
+│   ├── wget
+│   ├── mcp-client
+│   ├── mcp-tools
+│   ├── skills
+│   ├── subagent
 │   ├── <b>agent</b>             <span class="dim">the loop</span>
-│   └── config · log
+│   ├── config
+│   └── log
 ├── <span class="hl">bases/</span>cli             <span class="dim">REPL, the only IO</span>
 ├── <span class="hl">projects/</span>yama-cli     <span class="dim">no code → fat jar</span>
 └── <span class="hl">development/</span>          <span class="dim">all bricks, one IDE</span></pre>
@@ -486,7 +491,7 @@ description: Output-format rules for writing a summary, notes or a report as a m
 <section>
     <p class="kicker">component · subagent</p>
     <h2>Agents as tools: <span class="grad-text">orchestrator–worker</span></h2>
-    <pre class="codebox code"><span class="kw">def</span> asTool[F[_]: MonadThrow](spec: SubAgentSpec, makeAgent: F[Agent[F]]): Tool[F] =
+    <pre class="codebox code small" style="line-height:1.4"><span class="kw">def</span> asTool[F[_]: MonadThrow](spec: SubAgentSpec, makeAgent: F[Agent[F]]): Tool[F] =
   Tool[F](
     name        = spec.name,                <span class="dim">// "research_agent"</span>
     description = spec.description,         <span class="dim">// when to delegate: it's the prompt</span>
@@ -538,7 +543,7 @@ description: Output-format rules for writing a summary, notes or a report as a m
     <section data-motif>
         <div class="part-no">B</div>
         <h2>Backup <span class="grad-text">slides</span></h2>
-        <p class="lead">For Q&amp;A: how the tool schema is derived from a case class.</p>
+        <p class="lead">For Q&amp;A: guardrails and least privilege.</p>
         <p class="go-deeper"><span class="key">&#8595;</span> details</p>
     </section>
 
