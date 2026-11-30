@@ -125,12 +125,18 @@ yama's home is `--config-dir`, else `$YAMA_CONFIG_DIR`, else `~/.yama`:
 ```
 ~/.yama/config.json                              read when --config is not given; created on first run
 ~/.yama/skills/                                  user-level skills
+~/.yama/logs/yama.log                            the log file; rolled by size into yama.1.log, yama.2.log, ...
 ~/.yama/sessions/<encoded cwd>/<session id>/     one folder per run, e.g. sessions/-Users-me-git-yama/20261124-093015-3fa9c2
 ```
 
 A session folder is created only when the agent first writes into it (`fs_write`, `fs_manage` copy/move,
 `wget`); a run that writes nothing leaves nothing behind. An explicit `--config` that does not exist is an
 error, never bootstrapped.
+
+The log file gets everything the console shows (without colours) plus a timestamp and the logger name. It rolls
+when it passes `$YAMA_LOG_MAX_SIZE` (default `50MB`; `KB`, `MB`, `GB` or plain bytes), and at most
+`$YAMA_LOG_MAX_FILES` files are kept, the live one included (default `5`, from 2 to 21); the oldest is deleted.
+An invalid value stops yama with an error that names the variable.
 
 - `chat`: provider, model, retry policy. `providers`: base URL, key env var, headers, capability flags.
 - `agent`: the system prompt, `maxRounds`, and `mcpServers`: which servers' tools the orchestrator gets (the
