@@ -159,7 +159,8 @@ yama implements the [Agent Skills](https://agentskills.io/specification) format:
   by `activate_skill`; resources are read by `read_skill_resource`, confined to the skill's directory.
 - Validation is lenient: rule violations are warnings (see `/skills`); a missing description or broken YAML
   skips the skill.
-- Built in: everything under [`skills/`](skills/), e.g. [`markdown-summary`](skills/markdown-summary/SKILL.md).
+- Built in: everything under [`skills/`](skills/): [`markdown-summary`](skills/markdown-summary/SKILL.md) and
+  [`skill-creator`](skills/skill-creator/SKILL.md) (helps write new skills).
   The build copies the folder onto the classpath (`yama-skills/`), so the fat jar carries it and reads it
   from the classpath, not from the repo.
 - Out of scope: running `scripts/` (yama has no shell tool), enforcing `allowed-tools` (experimental in the
